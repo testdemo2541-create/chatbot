@@ -1,0 +1,638 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Seema Suraksha Bal(SSB) PDF Q&A Assistant</title>
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/js-cookie@3.0.0/dist/js.cookie.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            color: #333;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .header {
+            text-align: center;
+            color: white;
+            padding: 30px 20px;
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.2);
+            box-shadow: 0 4px 30px rgba(0, 0, 0, 0.1);
+        }
+
+        .header h1 {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+            font-weight: 700;
+        }
+
+        .header p {
+            font-size: 1.1rem;
+            opacity: 0.9;
+            text-shadow: 1px 1px 2px rgba(0,0,0,0.2);
+        }
+
+        .chat-container {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            max-width: 900px;
+            margin: 20px auto;
+            width: 100%;
+            padding: 0 20px;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.15);
+            overflow: hidden;
+        }
+
+        .messages-container {
+            flex: 1;
+            overflow-y: auto;
+            padding: 30px;
+            scroll-behavior: smooth;
+            background: #f8f9fa;
+            min-height: 500px;
+        }
+
+        .messages-container:empty::before {
+            content: "? Welcome to SSB Q&A Assistant!\nUpload your study materials and start asking questions.";
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            height: 100%;
+            text-align: center;
+            color: #666;
+            font-size: 1.2rem;
+            line-height: 1.8;
+            white-space: pre-line;
+        }
+
+        .message {
+            margin-bottom: 25px;
+            animation: slideIn 0.4s ease-out;
+            max-width: 85%;
+        }
+
+        .message.user {
+            margin-left: auto;
+        }
+
+        .message.assistant {
+            margin-right: auto;
+        }
+
+        .message-header {
+            display: flex;
+            align-items: center;
+            margin-bottom: 8px;
+            font-size: 0.85rem;
+            color: #666;
+            font-weight: 500;
+        }
+
+        .message-icon {
+            width: 28px;
+            height: 28px;
+            border-radius: 50%;
+            margin-right: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 14px;
+            font-weight: 600;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        }
+
+        .user-icon {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .assistant-icon {
+            background: linear-gradient(135deg, #28a745 0%, #20c997 100%);
+            color: white;
+        }
+
+        .message-content {
+            padding: 18px 24px;
+            border-radius: 18px;
+            position: relative;
+            word-wrap: break-word;
+            line-height: 1.6;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+            font-size: 15px;
+        }
+
+        .message.user .message-content {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            margin-left: auto;
+        }
+
+        .message.assistant .message-content {
+            background: white;
+            border: 1px solid #e0e0e0;
+            color: #333;
+        }
+
+        .sources-container {
+            margin-top: 20px;
+            padding-top: 20px;
+            border-top: 2px solid #e9ecef;
+        }
+
+        .sources-header {
+            font-size: 0.9rem;
+            font-weight: 700;
+            color: #667eea;
+            margin-bottom: 15px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .sources-list {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .source-item {
+            background: linear-gradient(135deg, #f8f9ff 0%, #e8f0fe 100%);
+            border: 1px solid #d1e7ff;
+            border-radius: 12px;
+            padding: 16px;
+            font-size: 0.85rem;
+            transition: all 0.3s ease;
+            box-shadow: 0 2px 8px rgba(102, 126, 234, 0.1);
+        }
+
+        .source-item:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 15px rgba(102, 126, 234, 0.2);
+        }
+
+        .source-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 10px;
+        }
+
+        .source-document {
+            font-weight: 700;
+            color: #667eea;
+            font-size: 0.9rem;
+        }
+
+        .source-page {
+            color: #666;
+            font-size: 0.75rem;
+            background: rgba(102, 126, 234, 0.1);
+            padding: 4px 10px;
+            border-radius: 12px;
+            font-weight: 600;
+        }
+
+        .source-preview {
+            color: #555;
+            line-height: 1.5;
+            font-style: italic;
+        }
+
+        .input-container {
+            padding: 25px 30px;
+            background: white;
+            border-top: 1px solid rgba(0,0,0,0.1);
+        }
+
+        .input-wrapper {
+            position: relative;
+            background: #f8f9fa;
+            border-radius: 25px;
+            border: 2px solid #e0e0e0;
+            transition: all 0.3s ease;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+        }
+
+        .input-wrapper:focus-within {
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+            transform: translateY(-1px);
+        }
+
+        #prompt {
+            width: 100%;
+            background: transparent;
+            border: none;
+            outline: none;
+            padding: 18px 70px 18px 25px;
+            color: #333;
+            font-size: 1rem;
+            resize: none;
+            max-height: 150px;
+            min-height: 24px;
+            line-height: 1.5;
+            font-family: inherit;
+        }
+
+        #prompt::placeholder {
+            color: #999;
+        }
+
+        .submit-btn {
+            position: absolute;
+            right: 8px;
+            top: 50%;
+            transform: translateY(-50%);
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border: none;
+            border-radius: 20px;
+            width: 40px;
+            height: 40px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            color: white;
+            box-shadow: 0 4px 15px rgba(102, 126, 234, 0.3);
+        }
+
+        .submit-btn:hover:not(:disabled) {
+            background: linear-gradient(135deg, #5a67d8 0%, #6b46c1 100%);
+            transform: translateY(-50%) scale(1.05);
+            box-shadow: 0 6px 20px rgba(102, 126, 234, 0.4);
+        }
+
+        .submit-btn:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+            transform: translateY(-50%);
+            box-shadow: none;
+        }
+
+        .loading {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            color: #667eea;
+            font-style: italic;
+            font-weight: 500;
+        }
+
+        .typing-indicator {
+            display: flex;
+            gap: 4px;
+        }
+
+        .typing-dot {
+            width: 8px;
+            height: 8px;
+            background: #667eea;
+            border-radius: 50%;
+            animation: pulse 1.4s infinite ease-in-out;
+        }
+
+        .typing-dot:nth-child(1) { animation-delay: -0.32s; }
+        .typing-dot:nth-child(2) { animation-delay: -0.16s; }
+
+        @keyframes pulse {
+            0%, 80%, 100% { 
+                transform: scale(0.8);
+                opacity: 0.5;
+            }
+            40% { 
+                transform: scale(1);
+                opacity: 1;
+            }
+        }
+
+        @keyframes slideIn {
+            from { 
+                opacity: 0; 
+                transform: translateY(20px);
+            }
+            to { 
+                opacity: 1; 
+                transform: translateY(0);
+            }
+        }
+
+        /* Scrollbar styling */
+        .messages-container::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        .messages-container::-webkit-scrollbar-track {
+            background: transparent;
+        }
+
+        .messages-container::-webkit-scrollbar-thumb {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border-radius: 4px;
+        }
+
+        .messages-container::-webkit-scrollbar-thumb:hover {
+            background: linear-gradient(135deg, #5a67d8 0%, #6b46c1 100%);
+        }
+
+        /* Error message styling */
+        .error-message {
+            color: #dc3545 !important;
+            background: linear-gradient(135deg, #f8d7da 0%, #f5c6cb 100%) !important;
+            border: 1px solid #f5c6cb !important;
+        }
+
+        /* Responsive design */
+        @media (max-width: 768px) {
+            .header h1 {
+                font-size: 2rem;
+            }
+            
+            .header p {
+                font-size: 1rem;
+            }
+            
+            .chat-container {
+                margin: 10px;
+                border-radius: 15px;
+            }
+            
+            .message.user, .message.assistant {
+                max-width: 95%;
+            }
+
+            .messages-container {
+                padding: 20px;
+                min-height: 400px;
+            }
+
+            .input-container {
+                padding: 20px;
+            }
+
+            .source-header {
+                flex-direction: column;
+                align-items: flex-start;
+                gap: 8px;
+            }
+
+            #prompt {
+                padding: 15px 60px 15px 20px;
+            }
+
+            .submit-btn {
+                width: 36px;
+                height: 36px;
+                right: 6px;
+            }
+        }
+
+        /* Focus styles for accessibility */
+        .submit-btn:focus {
+            outline: 2px solid #667eea;
+            outline-offset: 2px;
+        }
+
+        #prompt:focus {
+            box-shadow: none;
+        }
+
+        /* Loading animation enhancement */
+        .message.assistant .loading {
+            background: linear-gradient(90deg, transparent, rgba(102, 126, 234, 0.1), transparent);
+            background-size: 200% 100%;
+            animation: shimmer 1.5s infinite;
+        }
+
+        @keyframes shimmer {
+            0% { background-position: -200% 0; }
+            100% { background-position: 200% 0; }
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>Seema Suraksha Bal(SSB) PDF Q&A Assistant</h1>
+        <p>Upload your study materials and get AI-powered answers to your questions</p>
+    </div>
+
+    <div class="chat-container">
+        <div class="messages-container" id="response">
+            <!-- Messages will appear here -->
+        </div>
+
+        <div class="input-container">
+            <form id="chat-form">
+                {% csrf_token %}
+                <div class="input-wrapper">
+                    <textarea id="prompt" name="prompt" placeholder="Ask me anything about your documents..." rows="1"></textarea>
+                    <button type="submit" class="submit-btn" id="submit-btn">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <line x1="22" y1="2" x2="11" y2="13"></line>
+                            <polygon points="22,2 15,22 11,13 2,9"></polygon>
+                        </svg>
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        $(document).ready(function() {
+            let isLoading = false;
+
+            // Auto-resize textarea
+            $('#prompt').on('input', function() {
+                this.style.height = 'auto';
+                this.style.height = (this.scrollHeight) + 'px';
+            });
+
+            // Send message on Enter (without Shift)
+            $('#prompt').keypress(function(event) {
+                if (event.keyCode === 13 && !event.shiftKey) {
+                    event.preventDefault();
+                    if (!isLoading) {
+                        $('#chat-form').submit();
+                    }
+                }
+            });
+
+            // Handle form submission
+            $('#chat-form').on('submit', function(event) {
+                event.preventDefault();
+                
+                if (isLoading) return;
+
+                // Get CSRF token
+                var csrftoken = Cookies.get('csrftoken');
+                $.ajaxSetup({
+                    headers: { 'X-CSRFToken': csrftoken }
+                });
+
+                var prompt = $('#prompt').val().trim();
+                if (!prompt) return;
+
+                var dateTime = new Date();
+                var time = dateTime.toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'});
+
+                // Add user message
+                $('#response').append(`
+                    <div class="message user">
+                        <div class="message-header">
+                            <div class="message-icon user-icon">?</div>
+                            <span>${time}</span>
+                        </div>
+                        <div class="message-content">${escapeHtml(prompt)}</div>
+                    </div>
+                `);
+
+                // Clear input and reset height
+                $('#prompt').val('').css('height', 'auto');
+                
+                // Show loading state
+                isLoading = true;
+                $('#submit-btn').prop('disabled', true);
+                
+                // Add loading message
+                $('#response').append(`
+                    <div class="message assistant" id="loading-message">
+                        <div class="message-header">
+                            <div class="message-icon assistant-icon">?</div>
+                            <span>${time}</span>
+                        </div>
+                        <div class="message-content loading">
+                            <div class="typing-indicator">
+                                <div class="typing-dot"></div>
+                                <div class="typing-dot"></div>
+                                <div class="typing-dot"></div>
+                            </div>
+                            <span>Analyzing your documents...</span>
+                        </div>
+                    </div>
+                `);
+
+                // Scroll to bottom
+                scrollToBottom();
+
+                // AJAX request
+                $.ajax({
+                    url: '/',
+                    type: 'POST',
+                    data: { prompt: prompt },
+                    dataType: 'json',
+                    success: function(data) {
+                        // Remove loading message
+                        $('#loading-message').remove();
+                        
+                        // Build sources HTML
+                        let sourcesHtml = '';
+                        if (data.sources && data.sources.length > 0) {
+                            sourcesHtml = `
+                                <div class="sources-container">
+                                    <div class="sources-header">
+                                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                                            <polyline points="14,2 14,8 20,8"></polyline>
+                                            <line x1="16" y1="13" x2="8" y2="13"></line>
+                                            <line x1="16" y1="17" x2="8" y2="17"></line>
+                                            <polyline points="10,9 9,9 8,9"></polyline>
+                                        </svg>
+                                        ? Sources Found (${data.sources.length})
+                                    </div>
+                                    <div class="sources-list">
+                            `;
+                            
+                            data.sources.forEach(function(source) {
+                                sourcesHtml += `
+                                    <div class="source-item">
+                                        <div class="source-header">
+                                            <div class="source-document">? ${escapeHtml(source.document_name)}</div>
+                                            <div class="source-page">Page ${source.page_number}</div>
+                                        </div>
+                                        <div class="source-preview">"${escapeHtml(source.content_preview)}"</div>
+                                    </div>
+                                `;
+                            });
+                            
+                            sourcesHtml += `
+                                    </div>
+                                </div>
+                            `;
+                        }
+                        
+                        // Add response with sources
+                        $('#response').append(`
+                            <div class="message assistant">
+                                <div class="message-header">
+                                    <div class="message-icon assistant-icon">?</div>
+                                    <span>${time}</span>
+                                </div>
+                                <div class="message-content">
+                                    ${escapeHtml(data.response)}
+                                    ${sourcesHtml}
+                                </div>
+                            </div>
+                        `);
+                        
+                        scrollToBottom();
+                    },
+                    error: function() {
+                        // Remove loading message and show error
+                        $('#loading-message').remove();
+                        
+                        $('#response').append(`
+                            <div class="message assistant">
+                                <div class="message-header">
+                                    <div class="message-icon assistant-icon">?</div>
+                                    <span>${time}</span>
+                                </div>
+                                <div class="message-content error-message">
+                                    ?? Sorry, something went wrong. Please try again or check your connection.
+                                </div>
+                            </div>
+                        `);
+                        
+                        scrollToBottom();
+                    },
+                    complete: function() {
+                        isLoading = false;
+                        $('#submit-btn').prop('disabled', false);
+                    }
+                });
+            });
+
+            function scrollToBottom() {
+                const container = document.getElementById('response');
+                container.scrollTop = container.scrollHeight;
+            }
+
+            function escapeHtml(text) {
+                var map = {
+                    '&': '&amp;',
+                    '<': '&lt;',
+                    '>': '&gt;',
+                    '"': '&quot;',
+                    "'": '&#039;'
+                };
+                return text.replace(/[&<>"']/g, function(m) { return map[m]; });
+            }
+        });
+    </script>
+</body>
+</html>

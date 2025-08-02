@@ -1,0 +1,4 @@
+.env
+/venv
+/openai_venv/
+/openai_django/db.sqlite3

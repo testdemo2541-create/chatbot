@@ -1,0 +1,444 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Chatbot</title>
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/js-cookie@3.0.0/dist/js.cookie.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background-color: #212121;
+            color: #ececec;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #1a1a1a 0%, #2d2d2d 100%);
+            padding: 1rem 2rem;
+            border-bottom: 1px solid #404040;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.3);
+        }
+
+        .header h1 {
+            font-size: 1.5rem;
+            font-weight: 600;
+            color: #ffffff;
+            margin: 0;
+        }
+
+        .header a {
+            color: #10a37f;
+            text-decoration: none;
+            font-size: 0.9rem;
+            margin-top: 0.5rem;
+            display: inline-block;
+            transition: color 0.2s ease;
+        }
+
+        .header a:hover {
+            color: #0d8a6b;
+        }
+
+        .chat-container {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            max-width: 768px;
+            margin: 0 auto;
+            width: 100%;
+            padding: 0 1rem;
+        }
+
+        .messages-container {
+            flex: 1;
+            overflow-y: auto;
+            padding: 2rem 0;
+            scroll-behavior: smooth;
+        }
+
+        .message {
+            margin-bottom: 1.5rem;
+            animation: fadeIn 0.3s ease-in;
+        }
+
+        .message.user {
+            margin-left: auto;
+            max-width: 80%;
+        }
+
+        .message.assistant {
+            margin-right: auto;
+            max-width: 80%;
+        }
+
+        .message-content {
+            background: #2f2f2f;
+            padding: 1rem 1.25rem;
+            border-radius: 18px;
+            position: relative;
+            word-wrap: break-word;
+            line-height: 1.5;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+        }
+
+        .message.user .message-content {
+            background: linear-gradient(135deg, #10a37f 0%, #0d8a6b 100%);
+            color: white;
+            margin-left: auto;
+        }
+
+        .message.assistant .message-content {
+            background: #2f2f2f;
+            border: 1px solid #404040;
+        }
+
+        .message-header {
+            display: flex;
+            align-items: center;
+            margin-bottom: 0.5rem;
+            font-size: 0.8rem;
+            color: #a0a0a0;
+        }
+
+        .message-icon {
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            margin-right: 0.5rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.9rem;
+        }
+
+        .user-icon {
+            background: linear-gradient(135deg, #10a37f 0%, #0d8a6b 100%);
+            color: white;
+        }
+
+        .assistant-icon {
+            background: #404040;
+            color: #ececec;
+        }
+
+        .input-container {
+            padding: 1.5rem 0;
+            background: #212121;
+            border-top: 1px solid #404040;
+        }
+
+        .input-wrapper {
+            position: relative;
+            background: #2f2f2f;
+            border-radius: 24px;
+            border: 1px solid #404040;
+            transition: all 0.2s ease;
+        }
+
+        .input-wrapper:focus-within {
+            border-color: #10a37f;
+            box-shadow: 0 0 0 2px rgba(16, 163, 127, 0.1);
+        }
+
+        #prompt {
+            width: 100%;
+            background: transparent;
+            border: none;
+            outline: none;
+            padding: 1rem 4rem 1rem 1.5rem;
+            color: #ececec;
+            font-size: 1rem;
+            resize: none;
+            max-height: 200px;
+            min-height: 24px;
+            line-height: 1.5;
+            font-family: inherit;
+        }
+
+        #prompt::placeholder {
+            color: #8e8e8e;
+        }
+
+        .submit-btn {
+            position: absolute;
+            right: 0.75rem;
+            top: 50%;
+            transform: translateY(-50%);
+            background: #10a37f;
+            border: none;
+            border-radius: 12px;
+            width: 32px;
+            height: 32px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            color: white;
+        }
+
+        .submit-btn:hover:not(:disabled) {
+            background: #0d8a6b;
+            transform: translateY(-50%) scale(1.05);
+        }
+
+        .submit-btn:disabled {
+            background: #404040;
+            cursor: not-allowed;
+        }
+
+        .loading {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            color: #8e8e8e;
+            font-style: italic;
+        }
+
+        .typing-indicator {
+            display: flex;
+            gap: 4px;
+        }
+
+        .typing-dot {
+            width: 8px;
+            height: 8px;
+            background: #8e8e8e;
+            border-radius: 50%;
+            animation: pulse 1.4s infinite ease-in-out;
+        }
+
+        .typing-dot:nth-child(1) { animation-delay: -0.32s; }
+        .typing-dot:nth-child(2) { animation-delay: -0.16s; }
+
+        @keyframes pulse {
+            0%, 80%, 100% { 
+                transform: scale(0.8);
+                opacity: 0.5;
+            }
+            40% { 
+                transform: scale(1);
+                opacity: 1;
+            }
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Scrollbar styling */
+        .messages-container::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        .messages-container::-webkit-scrollbar-track {
+            background: transparent;
+        }
+
+        .messages-container::-webkit-scrollbar-thumb {
+            background: #404040;
+            border-radius: 3px;
+        }
+
+        .messages-container::-webkit-scrollbar-thumb:hover {
+            background: #555;
+        }
+
+        /* Responsive design */
+        @media (max-width: 768px) {
+            .header {
+                padding: 1rem;
+            }
+            
+            .chat-container {
+                padding: 0 0.5rem;
+            }
+            
+            .message.user, .message.assistant {
+                max-width: 90%;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>Chatbot</h1>
+        {% comment %} <a href="#"></a> {% endcomment %}
+    </div>
+
+    <div class="chat-container">
+        <div class="messages-container" id="response">
+            <!-- Messages will appear here -->
+        </div>
+
+        <div class="input-container">
+            <form id="chat-form">
+                {% csrf_token %}
+                <div class="input-wrapper">
+                    <textarea id="prompt" name="prompt" placeholder="Message ChatGPT..." rows="1"></textarea>
+                    <button type="submit" class="submit-btn" id="submit-btn">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <line x1="22" y1="2" x2="11" y2="13"></line>
+                            <polygon points="22,2 15,22 11,13 2,9"></polygon>
+                        </svg>
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        $(document).ready(function() {
+            let isLoading = false;
+
+            // Auto-resize textarea
+            $('#prompt').on('input', function() {
+                this.style.height = 'auto';
+                this.style.height = (this.scrollHeight) + 'px';
+            });
+
+            // Send message on Enter (without Shift)
+            $('#prompt').keypress(function(event) {
+                if (event.keyCode === 13 && !event.shiftKey) {
+                    event.preventDefault();
+                    if (!isLoading) {
+                        $('#chat-form').submit();
+                    }
+                }
+            });
+
+            // Handle form submission
+            $('#chat-form').on('submit', function(event) {
+                event.preventDefault();
+                
+                if (isLoading) return;
+
+                // Get CSRF token
+                var csrftoken = Cookies.get('csrftoken');
+                $.ajaxSetup({
+                    headers: { 'X-CSRFToken': csrftoken }
+                });
+
+                var prompt = $('#prompt').val().trim();
+                if (!prompt) return;
+
+                var dateTime = new Date();
+                var time = dateTime.toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'});
+
+                // Add user message
+                $('#response').append(`
+                    <div class="message user">
+                        <div class="message-header">
+                            <div class="message-icon user-icon">👤</div>
+                            <span>${time}</span>
+                        </div>
+                        <div class="message-content">${escapeHtml(prompt)}</div>
+                    </div>
+                `);
+
+                // Clear input and reset height
+                $('#prompt').val('').css('height', 'auto');
+                
+                // Show loading state
+                isLoading = true;
+                $('#submit-btn').prop('disabled', true);
+                
+                // Add loading message
+                $('#response').append(`
+                    <div class="message assistant" id="loading-message">
+                        <div class="message-header">
+                            <div class="message-icon assistant-icon">🤖</div>
+                            <span>${time}</span>
+                        </div>
+                        <div class="message-content loading">
+                            <div class="typing-indicator">
+                                <div class="typing-dot"></div>
+                                <div class="typing-dot"></div>
+                                <div class="typing-dot"></div>
+                            </div>
+                            <span>Thinking...</span>
+                        </div>
+                    </div>
+                `);
+
+                // Scroll to bottom
+                scrollToBottom();
+
+                // AJAX request
+                $.ajax({
+                    url: '/',
+                    type: 'POST',
+                    data: { prompt: prompt },
+                    dataType: 'json',
+                    success: function(data) {
+                        // Remove loading message
+                        $('#loading-message').remove();
+                        
+                        // Add response
+                        $('#response').append(`
+                            <div class="message assistant">
+                                <div class="message-header">
+                                    <div class="message-icon assistant-icon">🤖</div>
+                                    <span>${time}</span>
+                                </div>
+                                <div class="message-content">${escapeHtml(data.response)}</div>
+                            </div>
+                        `);
+                        
+                        scrollToBottom();
+                    },
+                    error: function() {
+                        // Remove loading message and show error
+                        $('#loading-message').remove();
+                        
+                        $('#response').append(`
+                            <div class="message assistant">
+                                <div class="message-header">
+                                    <div class="message-icon assistant-icon">🤖</div>
+                                    <span>${time}</span>
+                                </div>
+                                <div class="message-content" style="color: #ff6b6b;">
+                                    Sorry, something went wrong. Please try again.
+                                </div>
+                            </div>
+                        `);
+                        
+                        scrollToBottom();
+                    },
+                    complete: function() {
+                        isLoading = false;
+                        $('#submit-btn').prop('disabled', false);
+                    }
+                });
+            });
+
+            function scrollToBottom() {
+                const container = document.getElementById('response');
+                container.scrollTop = container.scrollHeight;
+            }
+
+            function escapeHtml(text) {
+                var map = {
+                    '&': '&amp;',
+                    '<': '&lt;',
+                    '>': '&gt;',
+                    '"': '&quot;',
+                    "'": '&#039;'
+                };
+                return text.replace(/[&<>"']/g, function(m) { return map[m]; });
+            }
+        });
+    </script>
+</body>
+</html>
